@@ -2,6 +2,8 @@ package frc.robot;
 
 import com.marswars.subsystem.MwConstants;
 import com.marswars.util.RobotIdentity;
+import org.wpilib.hardware.bus.CANPort;
+import org.wpilib.hardware.power.PowerDistribution.ModuleType;
 
 /**
  * The robot's own constants ({@link RobotContainer}'s {@code CONSTANTS}), the way each subsystem
@@ -41,6 +43,16 @@ public class RobotConstants extends MwConstants {
 
     /** The robot the code is running on, from the burned "RobotName" (SimBot in simulation). */
     public static final Robot ROBOT = RobotIdentity.getInstance().getRobot(Robot.class);
+
+    // =============================================================================
+    // POWER
+    // =============================================================================
+    // Static: logging needs the board before RobotContainer (which owns CONSTANTS) is built.
+    // KICKOFF: match these to the robot. AdvantageKit logs a REV PDH or an original CTRE PDP.
+
+    public static final CANPort POWER_DISTRIBUTION_BUS = CANPort.CAN_S0;
+    public static final int POWER_DISTRIBUTION_ID = 1;
+    public static final ModuleType POWER_DISTRIBUTION_TYPE = ModuleType.REV;
 
     // =============================================================================
     // DRIVING

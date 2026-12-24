@@ -82,10 +82,19 @@ MwLog.timeEnd(getSubsystemKey() + "expensiveStep");   // logs elapsed seconds
 - `MwLog.init(BuildConstants.class)` is called once by `SubsystemManager`; you don't call it yourself.
 - **Replay picks the right robot automatically.** Every log records the robot's name as
   `RobotName` metadata; during replay `RobotIdentity` reads it back, so the matching per-robot
-  constants variant loads without any setup (`AKIT_LOG_PATH=logs/foo.wpilog ./gradlew simulateJava`
+  constants variant loads without any setup (`AKIT_LOG_PATH=logs/foo.wpilogxz ./gradlew simulateJava`
   just works). Setting `ROBOT_NAME` explicitly still overrides it (a warning is printed if it
   disagrees with the log). Logs from before this metadata existed fall back to SimBot — set
   `ROBOT_NAME` manually for those.
+
+## What gets logged without asking
+
+- The robot writes compressed `.wpilogxz` files to the USB drive (`/U/logs`). AdvantageScope opens them
+  directly. Phoenix's own `.hoot` data is copied inside: right-click it in AdvantageScope and choose
+  **Export Original Log** if CTRE asks for one. Replay output is an uncompressed `.wpilog`.
+- `MwLog.enablePowerDistributionLogging(...)` (called in `Robot`) logs the power board's currents.
+- `MwLog.hasLoggingFault()` is true while log data is being lost, such as with no USB drive. Use it for a
+  pit LED. AdvantageKit shows a Driver Station alert too.
 
 ## Viewing
 

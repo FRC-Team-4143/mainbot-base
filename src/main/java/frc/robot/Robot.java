@@ -10,13 +10,13 @@ import com.marswars.logging.MwLog;
 import com.marswars.swerve_lib.OperatorPerspective;
 import frc.robot.RobotConstants.RobotStates;
 import frc.robot.autos.bt.AutoNodes;
-import frc.robot.field.FieldConstants;
+import frc.robot.field.FieldRegions;
 import frc.robot.subsystems.swerve.SwerveSubsystem;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.wpilib.command2.CommandScheduler;
-import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.framework.RobotBase;
+import org.wpilib.hardware.power.PowerDistribution;
 import org.wpilib.system.DataLogManager;
 import org.wpilib.system.Filesystem;
 
@@ -27,8 +27,17 @@ public class Robot extends LoggedRobot {
 
     public Robot() {
         // Before anything that flips a pose
-        AllianceFlipUtil.configureFieldGeometry(
-                FieldConstants.SYMMETRY, FieldConstants.FIELD_CENTER);
+        AllianceFlipUtil.configureFieldGeometry(FieldRegions.FIELD);
+
+        // Warn about slow loops at the same 80 ms as AdvantageKit, not on every small hiccup
+        CommandScheduler.getInstance().setPeriod(4.0 * getPeriod());
+
+        // Before logging starts, which is in RobotContainer
+        MwLog.enablePowerDistributionLogging(
+                new PowerDistribution(
+                        RobotConstants.POWER_DISTRIBUTION_BUS,
+                        RobotConstants.POWER_DISTRIBUTION_ID,
+                        RobotConstants.POWER_DISTRIBUTION_TYPE));
 
         // Load the subsystems (this also starts logging)
         robot_container_ = RobotContainer.getInstance();
@@ -75,9 +84,8 @@ public class Robot extends LoggedRobot {
                 .ifPresent(alliance ->
                         SwerveSubsystem.getInstance()
                                 .setOperatorForwardDirection(
-                                        alliance == Alliance.RED
-                                                ? OperatorPerspective.RED_ALLIANCE
-                                                : OperatorPerspective.BLUE_ALLIANCE));
+                                        OperatorPerspective.forward(
+                                                alliance, FieldRegions.FIELD.origin())));
     }
 
     @Override

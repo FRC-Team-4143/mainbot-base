@@ -56,8 +56,12 @@ Data flows **OI / Autos → RobotContainer (robot state machine) → Subsystems 
   is piping drive-axis values into the swerve's driver inputs).
 - **Dashboard buttons go through `dashboardButton(...)` in `OI`** (a tunable). `Telemetry` is read-only to
   dashboards, so a button logged there can't be pressed.
-- **One field frame.** Every pose is in the frame set by `FieldConstants.ORIGIN`. Never hard-code field
-  sizes or tag poses anywhere else.
+- **One field frame.** Every pose is in meters from the field **center**, +X toward the **blue** wall, so
+  blue drivers face 180 degrees. Never hard-code field sizes, tag poses or a driver's heading; use
+  `FieldConstants`, `FieldRegions.FIELD` and `OperatorPerspective.forward(...)`.
+- **Never edit `FieldRegions.java`.** Mariner generates it. Change regions in Mariner and export.
+- **On a background thread, use `Timer.getMonotonicTimestamp()`** and never call `MwLog`. AdvantageKit
+  freezes `Timer.getTimestamp()` for each loop, and its logger only works on the robot loop.
 - **Class name suffixes are load-bearing.** `*Subsystem`, `*Constants`, `*Mech` names are reflected to
   derive logging keys — don't drop or rename them.
 
