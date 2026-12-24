@@ -1,0 +1,8 @@
+{
+  "name": "mainbot-base",
+  "nodes": "nodes.xml",
+  "trees": "trees",
+  "live": {
+    "url": "ws://localhost:1670"
+  }
+}

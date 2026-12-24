@@ -1,96 +1,117 @@
-// Copyright (c) FIRST and other WPILib contributors.
-// Open Source Software; you can modify and/or share it under the terms of
-// the WPILib BSD license file in the root directory of this project.
-
 package frc.robot;
 
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.TimedRobot;
-import frc.robot.subsystems.swerve.SwerveConstants;
-import frc.robot.subsystems.swerve.SwerveConstants.SwerveStates;
+import com.marswars.auto.AutoManager;
+import com.marswars.auto.BehaviorTreeAuto;
+import com.marswars.bt.debug.BtLiveServer;
+import com.marswars.bt.monitor.BehaviorTreeFileLogger;
+import com.marswars.dashboard.Elastic;
+import com.marswars.geometry.AllianceFlipUtil;
+import com.marswars.logging.MwLog;
+import com.marswars.swerve_lib.OperatorPerspective;
+import frc.robot.RobotConstants.RobotStates;
+import frc.robot.autos.bt.AutoNodes;
+import frc.robot.field.FieldConstants;
 import frc.robot.subsystems.swerve.SwerveSubsystem;
-import java.util.Optional;
+import org.littletonrobotics.junction.LoggedRobot;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.system.DataLogManager;
+import org.wpilib.system.Filesystem;
 
-public class Robot extends TimedRobot {
+/** Wires the framework together and turns match modes into robot states. */
+public class Robot extends LoggedRobot {
 
-    private Alliance alliance_ = Alliance.Blue; // Current alliance, used to set driver perspective
-    private RobotContainer robot_container_;
+    private final RobotContainer robot_container_;
 
     public Robot() {
+        // Before anything that flips a pose
+        AllianceFlipUtil.configureFieldGeometry(
+                FieldConstants.SYMMETRY, FieldConstants.FIELD_CENTER);
 
-        // Load the subsystems
+        // Load the subsystems (this also starts logging)
         robot_container_ = RobotContainer.getInstance();
+        if (MwLog.isReplay()) {
+            setUseTiming(false); // replay as fast as possible
+        }
 
-        // Configure External Interfaces
         OI.configureBindings();
-    }
 
-    @Override
-    public void robotInit() {}
+        // Autos are behavior trees: every deploy/autos/trees/*.xml is a chooser option
+        AutoManager.getInstance()
+                .registerAutos(
+                        BehaviorTreeAuto.loadAll(
+                                AutoNodes.createFactory(),
+                                Filesystem.getDeployDirectory().toPath().resolve("autos/trees")));
+        startBtLiveServer();
+        BehaviorTreeFileLogger.enableDefault(); // one replayable .btlog per auto run
+
+        Elastic.selectTab("Autonomous");
+    }
 
     @Override
     public void robotPeriodic() {
-        // Call the scheduler so that commands work for buttons
-        // run the main robot loop for each subsystem
+        // Buttons
+        CommandScheduler.getInstance().run();
+        // The running auto; before doControlLoop so the states it asks for apply in this same loop
+        AutoManager.getInstance().periodic();
+        // The robot state machine, then every subsystem
         robot_container_.doControlLoop();
+
+        MwLog.log("Match Time", MatchState.getMatchTime());
     }
 
     @Override
-    public void disabledInit() {}
+    public void disabledStart() {
+        AutoManager.getInstance().stop();
+        robot_container_.setWantedState(RobotStates.IDLE);
+    }
 
     @Override
     public void disabledPeriodic() {
-        // Allow chaning alliance perspective while disabled
-        if (hasAllianceChanged()) {
-            SwerveSubsystem.getInstance()
-                    .setOperatorForwardDirection(
-                            alliance_ == Alliance.Blue
-                                    ? SwerveConstants.OperatorPerspective.BLUE_ALLIANCE
-                                    : SwerveConstants.OperatorPerspective.RED_ALLIANCE);
-        }
+        // The alliance can change until the match starts
+        MatchState.getAlliance()
+                .ifPresent(alliance ->
+                        SwerveSubsystem.getInstance()
+                                .setOperatorForwardDirection(
+                                        alliance == Alliance.RED
+                                                ? OperatorPerspective.RED_ALLIANCE
+                                                : OperatorPerspective.BLUE_ALLIANCE));
     }
 
     @Override
-    public void autonomousInit() {}
-
-    @Override
-    public void autonomousPeriodic() {}
-
-    @Override
-    public void autonomousExit() {}
-
-    @Override
-    public void teleopInit() {
-        SwerveSubsystem.getInstance().setWantedState(SwerveStates.FIELD_CENTRIC);
+    public void autonomousStart() {
+        Elastic.selectTab("Autonomous");
+        robot_container_.setWantedState(RobotStates.AUTO);
+        AutoManager.getInstance().start();
     }
 
     @Override
-    public void teleopPeriodic() {}
+    public void teleopStart() {
+        AutoManager.getInstance().stop();
+        CommandScheduler.getInstance().cancelAll();
+        robot_container_.setWantedState(RobotStates.DRIVE);
+        Elastic.selectTab("Teleoperated");
+    }
 
     @Override
-    public void testInit() {}
+    public void utilityStart() {
+        CommandScheduler.getInstance().cancelAll();
+        robot_container_.setWantedState(RobotStates.MAINTENANCE);
+    }
 
-    @Override
-    public void testPeriodic() {}
-
-    @Override
-    public void testExit() {}
-
-    /**
-     * Check if the alliance has changed since the last check
-     *
-     * @return true if the alliance has changed, false otherwise
-     */
-    public boolean hasAllianceChanged() {
-        Optional<Alliance> current_alliance = DriverStation.getAlliance();
-        if (alliance_ == null && current_alliance.isPresent()) {
-            alliance_ = current_alliance.get();
-            return true;
-        } else if (current_alliance.isPresent() && alliance_ != current_alliance.get()) {
-            alliance_ = current_alliance.get();
-            return true;
+    /** Streams running behavior trees to Arbor. Never fatal. */
+    private static void startBtLiveServer() {
+        if (MwLog.isReplay()) {
+            return;
         }
-        return false;
+        try {
+            BtLiveServer.start(
+                    BtLiveServer.Options.defaults()
+                            .withRobotName(RobotBase.isSimulation() ? "sim" : "robot"));
+        } catch (RuntimeException e) {
+            DataLogManager.log("BT live server not started: " + e.getMessage());
+        }
     }
 }

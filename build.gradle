@@ -1,116 +1,80 @@
 plugins {
     id "java"
-    id "edu.wpi.first.GradleRIO" version "2026.2.1"
+    id "application"
+    id "org.wpilib.GradleRIO" version "2027.1-1.0-beta"
     id "com.peterabeles.gversion" version "1.10"
-    id "com.diffplug.spotless" version "6.25.0"
+    id "com.diffplug.spotless" version "8.12.0"
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
-
-repositories {
-    maven {
-        url = uri('https://maven.pkg.github.com/FRC-Team-4143/MW-Lib')
-        credentials {
-            username = "4143-Software-Student"
-            password = "\u0067\u0068\u0070\u005f\u0046\u0034\u0075\u0075\u0031\u0076\u004b\u0039\u0050\u006e\u0056\u004d\u0056\u0042\u0061\u0053\u0038\u0054\u0074\u0068\u0077\u004f\u005a\u0075\u0057\u0054\u0041\u004e\u0065\u0041\u0034\u0032\u004e\u0077\u0035\u0072"
-        }
-    }
-}
-
-// Configure Spotless for code formatting
-spotless {
-    java {
-        target 'src/**/*.java'
-        googleJavaFormat('1.23.0').aosp().reflowLongStrings()
-        removeUnusedImports()
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
-    groovyGradle {
-        target '*.gradle'
-        greclipse()
-        indentWithSpaces(4)
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
-    json {
-        target 'src/**/*.json', 'vendordeps/*.json'
-        jackson()
-    }
-    format 'misc', {
-        target '**/*.md', '**/*.xml'
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
-}
-
-// Suppress Spotless verbose output during builds
-tasks.withType(com.diffplug.gradle.spotless.SpotlessTask) {
-    logging.captureStandardOutput LogLevel.INFO
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 def ROBOT_MAIN_CLASS = "frc.robot.Main"
 
-
-// Suppress Spotless verbose output during builds
-tasks.withType(com.diffplug.gradle.spotless.SpotlessTask) {
-    logging.captureStandardOutput LogLevel.INFO
-}
-
-// Define my targets (RoboRIO) and artifacts (deployable files)
+// Define my targets (Systemcore) and artifacts (deployable files)
 // This is added by GradleRIO's backing project DeployUtils.
 deploy {
     targets {
-        roborio(getTargetTypeClass('RoboRIO')) {
+        systemcore(getTargetTypeClass('Systemcore')) {
             // Team number is loaded either from the .wpilib/wpilib_preferences.json
             // or from command line. If not found an exception will be thrown.
             // You can use getTeamOrDefault(team) instead of getTeamNumber if you
             // want to store a team number in this file.
-            team = project.frc.getTeamNumber()
-            debug = project.frc.getDebugOrDefault(false)
+            team = project.wpilib.getTeamNumber()
+            // Use the default systemcore host name. This must be called after setting team
+            // as happens on the line above
+            useDefaultSystemcoreHostName()
+            debug = project.wpilib.getDebugOrDefault(false)
 
             artifacts {
                 // First part is artifact name, 2nd is artifact type
                 // getTargetTypeClass is a shortcut to get the class type using a string
 
-                frcJava(getArtifactTypeClass('FRCJavaArtifact')) {
+                wpilibJava(getArtifactTypeClass('WPILibJavaArtifact')) {
+                    // Set to true to use debug including JNI, which will drastically impact performance.
+                    debugJni = false
                 }
 
                 // Static files artifact
-                frcStaticFileDeploy(getArtifactTypeClass('FileTreeArtifact')) {
+                wpilibStaticFileDeploy(getArtifactTypeClass('FileTreeArtifact')) {
                     files = project.fileTree('src/main/deploy')
-                    directory = '/home/lvuser/deploy'
-                    deleteOldFiles = false // Change to true to delete files on roboRIO that no
-                    // longer exist in deploy directory of this project
+                    directory = '/home/systemcore/deploy'
+                    deleteOldFiles = false // Change to true to delete files on systemcore that no
+                                           // longer exist in deploy directory of this project
                 }
             }
         }
     }
 }
 
-def deployArtifact = deploy.targets.roborio.artifacts.frcJava
+def deployArtifact = deploy.targets.systemcore.artifacts.wpilibJava
 
-// Set to true to use debug for all targets including JNI, which will drastically impact
-// performance.
-wpi.java.debugJni = false
+// Set to true to use debug for simulation including JNI
+wpi.java.runSimWithDebugJni = false
 
-// Set this to true to enable desktop support.
-def includeDesktopSupport = false
+// Configuration for AdvantageKit
+task(replayWatch, type: JavaExec) {
+    mainClass = "org.littletonrobotics.junction.ReplayWatch"
+    classpath = sourceSets.main.runtimeClasspath
+}
+
+run {
+    standardInput = System.in
+}
+
+// MW-Lib is built by JitPack from GitHub. "feat~wpilib-2027-beta-SNAPSHOT" is that branch's latest
+// commit; change it to a release tag as soon as MW-Lib publishes one for WPILib 2027.
+def mwlibVersion = 'feat~wpilib-2027-beta-SNAPSHOT'
 
 repositories {
     maven {
-        url = uri('https://maven.pkg.github.com/FRC-Team-4143/MW-Lib')
-        credentials {
-            username = '4143-Software-Student'
-            password = '\u0067\u0068\u0070\u005f\u004d\u006b\u0076\u006c\u0074\u0073\u0049\u0045\u004a\u0070\u006c\u0078\u0073\u0069\u0031\u0076\u0037\u0049\u0070\u0047\u0039\u0030\u004b\u0062\u006f\u0068\u0050\u0034\u0047\u0032\u0032\u0044\u0030\u0059\u0032\u0064'
-        }
+        url = 'https://jitpack.io'
     }
-    // flatDir{
-    //     dirs '/prj/frc/MW-Lib/build/libs'
-    // }
+    maven {
+        url = 'https://frcmaven.wpi.edu/artifactory/sleipnirgroup-mvn-release/' // Choreo
+    }
 }
 
 // Defining my dependencies. In this case, WPILib (+ friends), and vendor libraries.
@@ -120,11 +84,11 @@ dependencies {
     implementation wpi.java.deps.wpilib()
     implementation wpi.java.vendor.java()
 
-    roborioDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.roborio)
-    roborioDebug wpi.java.vendor.jniDebug(wpi.platforms.roborio)
+    systemcoreDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.systemcore)
+    systemcoreDebug wpi.java.vendor.jniDebug(wpi.platforms.systemcore)
 
-    roborioRelease wpi.java.deps.wpilibJniRelease(wpi.platforms.roborio)
-    roborioRelease wpi.java.vendor.jniRelease(wpi.platforms.roborio)
+    systemcoreRelease wpi.java.deps.wpilibJniRelease(wpi.platforms.systemcore)
+    systemcoreRelease wpi.java.vendor.jniRelease(wpi.platforms.systemcore)
 
     nativeDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.desktop)
     nativeDebug wpi.java.vendor.jniDebug(wpi.platforms.desktop)
@@ -134,84 +98,76 @@ dependencies {
     nativeRelease wpi.java.vendor.jniRelease(wpi.platforms.desktop)
     simulationRelease wpi.sim.enableRelease()
 
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
+    // Replaced by a live build of ../MW-Lib with -PmwlibLocal (see settings.gradle)
+    implementation "com.github.FRC-Team-4143.MW-Lib:mw-lib-java:$mwlibVersion"
+    // Needed by MW-Lib's behavior-tree live view (com.marswars.bt.debug.BtLiveServer)
+    implementation 'org.java-websocket:Java-WebSocket:1.6.0'
+
+    // MW-Lib needs ChoreoLib. Choreo has no vendordep for the WPILib 2027 beta yet (GradleRIO refuses
+    // the alpha one), so the library is named here. When Choreo releases one: add it to vendordeps/
+    // and delete these two lines and the Choreo repository above.
+    implementation 'choreo:ChoreoLib-java:2027.0.0-alpha-3'
+    implementation 'com.google.code.gson:gson:2.13.2'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    implementation 'com.github.frc-team-4143:mw-lib-java:26.12.1'
-    //implementation name: 'MW-Lib', version: '', ext: 'jar'
+
+    def akitJson = new groovy.json.JsonSlurper().parseText(new File(projectDir.getAbsolutePath() + "/vendordeps/AdvantageKit.json").text)
+    annotationProcessor "org.littletonrobotics.akit:akit-processor:$akitJson.version"
 }
 
-test {
+tasks.withType(Test).configureEach {
     useJUnitPlatform()
     systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
+    // `./gradlew test -PupdateNodeSpec` rewrites src/main/deploy/autos/nodes.xml
+    systemProperty 'bt.updateNodeSpec', project.hasProperty('updateNodeSpec') ? 'true' : 'false'
+}
+
+// `./gradlew checkAutos`: fails with the reason if a behavior-tree auto won't load on the robot
+tasks.register('checkAutos', Test) {
+    group = 'verification'
+    description = 'Checks the behavior-tree autos in src/main/deploy/autos'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    filter {
+        includeTestsMatching 'frc.robot.autos.bt.BtAutosParseTest'
+    }
 }
 
 // Simulation configuration (e.g. environment variables).
-wpi.sim.addGui().defaultEnabled = true
-wpi.sim.addDriverstation()
+//
+// AdvantageKit log replay (AKIT_LOG_PATH set) requires that all HAL
+// sim extensions be disabled.
+def isReplay = System.getenv("AKIT_LOG_PATH") != null
+wpi.sim.addGui().defaultEnabled = !isReplay
+wpi.sim.addDriverstation().defaultEnabled = !isReplay
 
-// Setting up my Jar File. In this case, adding all libraries into the main jar ('fat jar')
-// in order to make them all available at runtime. Also adding the manifest so WPILib
-// knows where to look for our Robot Class.
-jar {
-    from {
-        configurations.runtimeClasspath.collect {
-            it.isDirectory() ? it : zipTree(it)
-        }
+application.mainClass = ROBOT_MAIN_CLASS
+
+deployArtifact.configureApplication(application)
+wpi.java.configureApplication(application)
+wpi.java.configureTestTasks(test)
+wpi.java.configureTestTasks(checkAutos)
+
+// Print why a test failed, not just the exception class (after configureTestTasks, which sets its own)
+tasks.withType(Test).configureEach {
+    testLogging {
+        exceptionFormat = 'full'
+        showStackTraces = false
     }
+}
+
+jar {
     from('src') { into 'backup/src' }
     from('vendordeps') { into 'backup/vendordeps' }
     from('build.gradle') { into 'backup' }
-    manifest edu.wpi.first.gradlerio.GradleRIOPlugin.javaManifest(ROBOT_MAIN_CLASS)
-    duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }
-
-// Configure jar and deploy tasks
-deployArtifact.jarTask = jar
-wpi.java.configureExecutableTasks(jar)
-wpi.java.configureTestTasks(test)
-
-// Auto-format code after successful build
-build.finalizedBy spotlessApply
-// Only check formatting on explicit check task
-check.dependsOn spotlessCheck
 
 // Configure string concat to always inline compile
 tasks.withType(JavaCompile) {
     options.compilerArgs.add '-XDstringConcat=inline'
 }
 
-// Create commit with working changes on event branches
-task(eventDeploy) {
-    doLast {
-        if (project.gradle.startParameter.taskNames.any({ it.toLowerCase().contains("deploy") })) {
-            def branchPrefix = "event"
-            def branch = 'git branch --show-current'.execute().text.trim()
-            def commitMessage = "Update at '${new Date().toString()}'"
-
-            if (branch.startsWith(branchPrefix)) {
-                exec {
-                    workingDir(projectDir)
-                    executable 'git'
-                    args 'add', '-A'
-                }
-                exec {
-                    workingDir(projectDir)
-                    executable 'git'
-                    args 'commit', '-m', commitMessage
-                    ignoreExitValue = true
-                }
-
-                println "Committed to branch: '$branch'"
-                println "Commit message: '$commitMessage'"
-            } else {
-                println "Not on an event branch, skipping commit"
-            }
-        } else {
-            println "Not running deploy task, skipping commit"
-        }
-    }
-}
-createVersionFile.dependsOn(eventDeploy)
 
 // Create version file
 project.compileJava.dependsOn(createVersionFile)
@@ -220,6 +176,55 @@ gversion {
     classPackage = "frc.robot"
     className    = "BuildConstants"
     dateFormat   = "yyyy-MM-dd HH:mm:ss z"
-    timeZone     = "America/Chicago" // Use preferred time zone
+    timeZone     = "America/Chicago"
     indent       = "  "
+}
+
+// Create commit with working changes on event branches
+tasks.register("eventDeploy") {
+    doLast {
+        if (project.gradle.startParameter.taskNames.any({ it.toLowerCase().contains("deploy") })) {
+            def branchPrefix = "event"
+            def branch = providers.exec {
+                workingDir(projectDir)
+                commandLine 'git', 'branch', '--show-current'
+                ignoreExitValue = true
+            }.standardOutput.asText.get().trim()
+            def commitMessage = "Update at '${new Date().toString()}'"
+
+            if (branch.startsWith(branchPrefix)) {
+                providers.exec {
+                    workingDir(projectDir)
+                    commandLine 'git', 'add', '-A'
+                }.result.get()
+                providers.exec {
+                    workingDir(projectDir)
+                    commandLine 'git', 'commit', '-m', commitMessage
+                    ignoreExitValue = true
+                }.result.get()
+
+                println "Committed to '$branch' with message '$commitMessage'"
+            }
+        }
+    }
+}
+createVersionFile.dependsOn(eventDeploy)
+
+// Formatting: runs after every build; `./gradlew check` fails on unformatted code
+build.finalizedBy spotlessApply
+spotless {
+    java {
+        target 'src/**/*.java'
+        targetExclude 'src/main/java/frc/robot/BuildConstants.java', 'src/main/java/frc/robot/field/FieldRegions.java'
+        googleJavaFormat().aosp().reflowLongStrings()
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    format 'misc', {
+        target '**/*.md', 'src/**/*.xml', '*.gradle'
+        targetExclude '**/build/**'
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
 }
