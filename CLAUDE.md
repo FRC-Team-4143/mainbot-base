@@ -48,7 +48,7 @@ Data flows **OI / Autos → RobotContainer (robot state machine) → Subsystems 
   AdvantageKit with a DogLog-compatible API. Build keys off `getSubsystemKey()` /
   `getLoggingKey()` (they already produce `Subsystem/<Name>/…`).
 - **Use the `timestamp` passed into `updateLogic(double timestamp)`.** Never call
-  `Timer.getFPGATimestamp()` in the control loop — the passed timestamp is log-sourced and replays
+  `Timer.getTimestamp()` in the control loop — the passed timestamp is log-sourced and replays
   deterministically.
 - **Don't add command files.** Coordination between subsystems belongs in `RobotContainer` as a robot
   state; buttons and autos only call `setWantedState(...)` on the robot. Commands never `require()` a

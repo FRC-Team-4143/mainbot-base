@@ -55,7 +55,7 @@ LoggedRobot` (AdvantageKit).
    then calls your `handleStateTransition()` and `updateLogic()`.
 4. `io.writeOutputs(timestamp)` then `io.logData()` for each mechanism.
 
-`timestamp` is log-sourced (`MwLog.timestampSeconds()`); use it, never `Timer.getFPGATimestamp()`.
+`timestamp` is log-sourced (`MwLog.timestampSeconds()`); use it, never `Timer.getTimestamp()`.
 
 ## Non-negotiables
 

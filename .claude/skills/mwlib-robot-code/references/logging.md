@@ -78,7 +78,7 @@ MwLog.timeEnd(getSubsystemKey() + "expensiveStep");   // logs elapsed seconds
   ```
 - `MwLog.timestampSeconds()` is the deterministic, log-sourced loop time. `SubsystemManager` passes it
   into `update`/`readInputs`/`writeOutputs` as `timestamp` — always use that parameter rather than
-  `Timer.getFPGATimestamp()`, or replay diverges.
+  `Timer.getTimestamp()`, or replay diverges.
 - `MwLog.init(BuildConstants.class)` is called once by `SubsystemManager`; you don't call it yourself.
 - **Replay picks the right robot automatically.** Every log records the robot's name as
   `RobotName` metadata; during replay `RobotIdentity` reads it back, so the matching per-robot

@@ -104,4 +104,4 @@ just add subsystem-level logs for your own derived values (see `references/loggi
 - **Do** put all motor config (CAN id, bus, inversion, current limits, gains) in the `*Constants` class.
 - **Don't** extend a `*Mech`, subclass motors, or call `motor.setControl(...)` from a subsystem — go
   through the mechanism API.
-- **Don't** read `Timer.getFPGATimestamp()`; mechanisms and subsystems use the passed `timestamp`.
+- **Don't** read `Timer.getTimestamp()`; mechanisms and subsystems use the passed `timestamp`.
