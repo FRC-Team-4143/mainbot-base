@@ -26,6 +26,7 @@ public class LocalizationConstants extends MwConstants {
     // Standard deviations: [x (meters), y (meters), theta (radians)]. Bigger = trusted less.
 
     public final Matrix<N3, N1> ODOMETRY_STD_DEV = VecBuilder.fill(0.1, 0.1, 0.1);
+    // Retune: from 2026, when every camera pose was used about 10 times. Each is now used once.
     public final Matrix<N3, N1> VISION_STD_DEV = VecBuilder.fill(0.9, 0.9, 0.9);
 
     // =============================================================================

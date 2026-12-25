@@ -46,7 +46,8 @@ Data flows **OI / Autos → RobotContainer (robot state machine) → Subsystems 
   never ticks.
 - **Log with `MwLog`, never raw `Telemetry` or `Logger`.** `MwLog` is our facade over
   AdvantageKit with a DogLog-compatible API. Build keys off `getSubsystemKey()` /
-  `getLoggingKey()` (they already produce `Subsystem/<Name>/…`).
+  `getLoggingKey()` (they already produce `Subsystem/<Name>/…`). Names are PascalCase with no spaces;
+  `LogKeysTest` fails otherwise.
 - **Use the `timestamp` passed into `updateLogic(double timestamp)`.** Never call
   `Timer.getTimestamp()` in the control loop — the passed timestamp is log-sourced and replays
   deterministically.

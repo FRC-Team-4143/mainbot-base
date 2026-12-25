@@ -68,7 +68,7 @@ public class Robot extends LoggedRobot {
         // The robot state machine, then every subsystem
         robot_container_.doControlLoop();
 
-        MwLog.log("Match Time", MatchState.getMatchTime());
+        MwLog.log(RobotContainer.LOG_KEY + "MatchTime", MatchState.getMatchTime());
     }
 
     @Override

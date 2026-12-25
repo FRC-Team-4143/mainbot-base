@@ -147,8 +147,8 @@ public class LocalizationSubsystem extends MwSubsystem<LocalizationStates, Local
                 rejected.add(measurement.pose);
             }
         }
-        MwLog.log(getSubsystemKey() + "Vision/Accepted", accepted.toArray(new Pose2d[0]));
-        MwLog.log(getSubsystemKey() + "Vision/Rejected", rejected.toArray(new Pose2d[0]));
+        MwLog.log("Vision/Accepted", accepted.toArray(new Pose2d[0]));
+        MwLog.log("Vision/Rejected", rejected.toArray(new Pose2d[0]));
     }
 
     /**

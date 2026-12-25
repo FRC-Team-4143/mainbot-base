@@ -43,6 +43,11 @@ Keys:
 - `getSubsystemKey()` → `Subsystem/<Name>/…` — AdvantageKit outputs (the normal one to use).
 - `getLoggingKey()` (inside a mechanism) → the mechanism's own prefix.
 - Group related values with compound keys (`"Choreo/…"`, `"LaunchCalculator/Hood/…"`).
+- Data that isn't one subsystem's goes in a topic folder: `Robot/` (`LOG_KEY`), `Vision/`, `Game/` for this
+  season's field and match data, `Viz/` for 3D model poses.
+- Names are PascalCase, with no spaces and no hardware names (`Gyro`, not `Pigeon2`), so layouts survive a
+  hardware swap. Don't log what follows from another value. `LogKeysTest` runs the robot and fails on spaces,
+  lowercase names, and empty or repeated folders.
 
 ## Live tunables
 
@@ -56,15 +61,15 @@ MwLog.tunable(getSubsystemKey() + "Hood/kV", CONSTANTS.HOOD_KV, (new_kv) -> hood
 
 - Polled by `MwLog.periodic()`, which `SubsystemManager` calls at the top of every control loop.
 - Tunables **don't persist** — once you settle on a value, copy it back into the `*Constants` class.
-- Mechanisms already register tunable PID gains + setpoints under `/Tuning/…` automatically (via
-  `TunablePid`); you rarely need to add tunables for a mechanism's built-in control.
+- Mechanisms already register tunable PID gains + setpoints under `/Tuning/…` automatically, for the control
+  modes with a non-zero gain in constants. To tune a new mode, give it a small gain there first. You rarely need to add tunables for a mechanism's built-in control.
 
 ## Timing / profiling
 
 ```java
-MwLog.time(getSubsystemKey() + "expensiveStep");
+MwLog.time(getSubsystemKey() + "ExpensiveStepMs");
 // ... work ...
-MwLog.timeEnd(getSubsystemKey() + "expensiveStep");   // logs elapsed seconds
+MwLog.timeEnd(getSubsystemKey() + "ExpensiveStepMs");   // logs elapsed milliseconds
 ```
 
 ## Replay & sim gating

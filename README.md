@@ -59,6 +59,7 @@ the field, runs behavior-tree autos and logs everything for replay. Season code 
 - [ ] Paths: this project measures from the **centre** of the field with +X toward blue, like WPILib 2027.
       Choreo still draws from the blue corner and will change after kickoff. **Don't use a Choreo path
       until then**: it would be about half a field off.
+- [ ] Retune `VISION_STD_DEV` on the real robot.
 - [ ] Vision: the coprocessor must send poses in the same centre frame.
 - [ ] `FieldConstants.FIELD`: change to the new field at kickoff.
 - [ ] Mariner: open this project, pick the new field, keep **Origin at field center**, draw the regions
