@@ -51,8 +51,21 @@ the field, runs behavior-tree autos and logs everything for replay. Season code 
 | `AKIT_LOG_PATH=<log> ./gradlew simulateJava` | Replay a match log (`.wpilogxz` or `.wpilog`) |
 | `./gradlew build -PmwlibLocal` | Use the MW-Lib checkout in `../MW-Lib` (change the folder with `-PmwlibPath=...`) |
 
+`./gradlew build` and CI also run [ConfigTest](src/test/java/frc/robot/ConfigTest.java), which fails when:
+
+- a constant is NaN, null, or zero where zero can't work (gear ratios, current limits, top speeds)
+- two motors on one bus share a CAN ID, or a swerve module is in the wrong corner
+- Choreo's module positions, wheel size, gearing or top speed don't match `SwerveConstants`
+- a path wasn't generated again after the Choreo settings changed
+- an auto waits for an event that none of its paths have
+
+New `*Constants` classes are checked without changing the test. If you write the same number in two places,
+add a check for it there.
+
 ## Before the season
 
+- [ ] Robot size: measure the module positions and wheel radius, and put them in both `SwerveConstants` and
+      Choreo. `CHOREO_ROBOT` in `ConfigTest` says which robot the paths are for.
 - [ ] MW-Lib: set `mwlibVersion` in `build.gradle` to a release tag.
 - [ ] Choreo: when it has a WPILib 2027 beta (or final) vendordep, add it and delete the two
       temporary ChoreoLib lines in `build.gradle`.

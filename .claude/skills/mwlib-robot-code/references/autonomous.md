@@ -83,5 +83,10 @@ Alliance flipping is handled by the swerve/localization layer, so author paths f
 `./gradlew test` (`BtAutosParseTest`) instantiates every XML auto, including `unlisted/`. It fails
 on unknown nodes, bad ports or trajectories missing from `deploy/choreo`.
 
+`ConfigTest` checks numbers that live in two places: Choreo's robot settings against
+`SwerveConstants`, each path against the current Choreo settings, and event names in autos against
+their paths. It also checks every `*Constants` class for unset values and shared CAN IDs. When you add
+a number that must match another one, add a check there.
+
 > The generated files `ChoreoTraj.java` and `ChoreoVars.java` are excluded from Spotless. Don't
 > hand-edit them.
