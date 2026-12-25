@@ -102,6 +102,8 @@ dependencies {
     implementation "com.github.FRC-Team-4143.MW-Lib:mw-lib-java:$mwlibVersion"
     // Needed by MW-Lib's behavior-tree live view (com.marswars.bt.debug.BtLiveServer)
     implementation 'org.java-websocket:Java-WebSocket:1.6.0'
+    // Needed by MW-Lib's preferences and Elastic notifications. WPILib 2027 no longer includes it
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.19.2'
 
     // MW-Lib needs ChoreoLib. Choreo has no vendordep for the WPILib 2027 beta yet (GradleRIO refuses
     // the alpha one), so the library is named here. When Choreo releases one: add it to vendordeps/
