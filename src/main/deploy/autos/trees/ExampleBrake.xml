@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Example: sits still with the wheels crossed for a second. Copy this file to start a new auto (see ../README.md). -->
+<root BTCPP_format="4" main_tree_to_execute="ExampleBrake">
+  <BehaviorTree ID="ExampleBrake">
+    <Sequence>
+      <SetSwerveState state="BRAKE"/>
+      <Sleep msec="1000"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

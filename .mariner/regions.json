@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "field": {
+    "lengthMeters": 16.541,
+    "widthMeters": 8.069,
+    "symmetry": "rotational",
+    "fieldId": "2026-rebuilt-welded"
+  },
+  "output": {
+    "packageName": "frc.robot.field",
+    "className": "FieldRegions",
+    "javaProfile": "modern",
+    "fieldOrigin": "center"
+  },
+  "regions": [
+    {
+      "id": "region-alliance-zone",
+      "name": "ALLIANCE_ZONE",
+      "allianceMode": "alliance-relative",
+      "description": "Example: our alliance zone. Replace at kickoff.",
+      "shapes": [
+        {
+          "id": "shape-alliance-zone-1",
+          "mode": "add",
+          "kind": "rect",
+          "cx": 1.9815,
+          "cy": 4.0345,
+          "width": 3.963,
+          "height": 8.069,
+          "rotationDeg": 0
+        }
+      ]
+    }
+  ],
+  "generatedHash": "579bf7ad6823488c62d2f22d261586367a615026953ce15852f7c997b3c1a96c",
+  "generatedDocs": [
+    "docs/regions/all.png",
+    "docs/regions/ALLIANCE_ZONE.png",
+    "docs/regions/README.md"
+  ]
+}

@@ -1,111 +1,95 @@
-// Copyright (c) FIRST and other WPILib contributors.
-// Open Source Software; you can modify and/or share it under the terms of
-// the WPILib BSD license file in the root directory of this project.
-
 package frc.robot;
 
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
+import frc.robot.RobotConstants.RobotStates;
 import frc.robot.subsystems.localization.LocalizationSubsystem;
 import frc.robot.subsystems.swerve.SwerveSubsystem;
 import java.util.Optional;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.button.CommandXboxController;
+import org.wpilib.command2.button.Trigger;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.tunable.Tunables;
 
+/** Controller and dashboard bindings. The only class that reads joysticks. */
 public abstract class OI {
-
-    // Sets up both controllers
     private static final CommandXboxController driver_controller_ = new CommandXboxController(0);
-    private static final CommandXboxController operator_controller_ = new CommandXboxController(1);
 
+    /** Binds every button. Call once, from {@link Robot}'s constructor. */
     public static void configureBindings() {
-        DriverStation.silenceJoystickConnectionWarning(true);
+        RobotContainer robot = RobotContainer.getInstance();
 
         // =============================================================================
-        // SMARTDASHBOARD COMMANDS
+        // DASHBOARD BUTTONS
         // =============================================================================
-        SmartDashboard.putData(
-                "Zero Gyro Yaw", SwerveSubsystem.getInstance().zeroGyroYaw().ignoringDisable(true));
-        SmartDashboard.putData(
+        dashboardButton("Zero Gyro Yaw", SwerveSubsystem.getInstance().zeroGyroYaw());
+        dashboardButton("Zero Wheel Offsets", SwerveSubsystem.getInstance().setModuleOffsets());
+        dashboardButton(
                 "Set Start Pose",
-                Commands.runOnce(LocalizationSubsystem.getInstance()::resetPoseEstimatorAuto)
-                        .ignoringDisable(true));
-        SmartDashboard.putData(
-                "Zero Wheel Offsets",
-                SwerveSubsystem.getInstance().setModuleOffsets().ignoringDisable(true));
+                Commands.runOnce(LocalizationSubsystem.getInstance()::resetPoseToAutoStart));
 
         // =============================================================================
         // DRIVER CONTROLLER BINDINGS
         // =============================================================================
         driver_controller_
                 .rightStick()
-                .onTrue(SwerveSubsystem.getInstance().toggleFieldCentric().ignoringDisable(true));
-        // =============================================================================
-        // OPERATOR CONTROLLER BINDINGS
-        // =============================================================================
-
-        // =============================================================================
-        // TESTING BINDINGS (THESE SHOULD BE REMOVED BEFORE COMPETITION)
-
-        // =============================================================================
+                .onTrue(Commands.runOnce(robot::toggleFieldCentric).ignoringDisable(true));
+        whileHeld(driver_controller_.x(), RobotStates.BRAKE, RobotStates.DRIVE);
     }
 
     /**
-     * @return driver controller left joystick x axis
+     * Holds the robot in a state while a button is down. Letting go only asks for {@code release}
+     * if nothing else has asked for a different state since.
+     *
+     * @param button the button to hold
+     * @param state the robot state while it is held
+     * @param release the robot state to go to when it is let go
+     */
+    private static void whileHeld(Trigger button, RobotStates state, RobotStates release) {
+        RobotContainer robot = RobotContainer.getInstance();
+        button.whileTrue(
+                Commands.startEnd(
+                        () -> robot.setWantedState(state),
+                        () -> {
+                            if (robot.getWantedState() == state) {
+                                robot.setWantedState(release);
+                            }
+                        }));
+    }
+
+    /**
+     * Publishes a command as a dashboard button that also works while disabled. It must be a
+     * tunable: WPILib 2027 telemetry is read-only to dashboards.
+     */
+    private static void dashboardButton(String name, Command command) {
+        Tunables.publish("SmartDashboard/" + name, command.ignoringDisable(true));
+    }
+
+    /**
+     * @return driver left stick x axis (raw)
      */
     public static double getDriverJoystickLeftX() {
         return driver_controller_.getLeftX();
     }
 
     /**
-     * @return driver controller left joystick y axis
+     * @return driver left stick y axis (raw)
      */
     public static double getDriverJoystickLeftY() {
         return driver_controller_.getLeftY();
     }
 
     /**
-     * @return driver controller right joystick x axis
+     * @return driver right stick x axis (raw)
      */
     public static double getDriverJoystickRightX() {
         return driver_controller_.getRightX();
     }
 
     /**
-     * @return operator controller right joystick x axis
-     */
-    public static double getOperatorJoystickRightX() {
-        return operator_controller_.getRightX();
-    }
-
-    /**
-     * @return operator controller right joystick y axis
-     */
-    public static double getOperatorJoystickRightY() {
-        return operator_controller_.getRightY();
-    }
-
-    /**
-     * @return operator controller left joystick y axis
-     */
-    public static double getOperatorJoystickLeftY() {
-        return operator_controller_.getLeftY();
-    }
-
-    /**
-     * @return driver controller joystick pov angle in degrees, empty if nothing is pressed
+     * @return driver d-pad direction clockwise from up, empty if nothing is pressed
      */
     public static Optional<Rotation2d> getDriverJoystickPOV() {
-        int pov = driver_controller_.getHID().getPOV();
-        return (pov != -1) ? Optional.of(Rotation2d.fromDegrees(pov)) : Optional.empty();
-    }
-
-    /**
-     * @return operator controller joystick pov angle in degrees, empty if nothing is pressed
-     */
-    public static Optional<Rotation2d> getOperatorJoystickPOV() {
-        int pov = operator_controller_.getHID().getPOV();
-        return (pov != -1) ? Optional.of(Rotation2d.fromDegrees(pov)) : Optional.empty();
+        return driver_controller_.getHID().getHID().getPOV().getAngle();
     }
 }

@@ -9,22 +9,22 @@
  "config":{
   "frontLeft":{
    "x":{
-    "exp":"11 in",
-    "val":0.2794
+    "exp":"7.5 in",
+    "val":0.1905
    },
    "y":{
-    "exp":"11 in",
-    "val":0.2794
+    "exp":"7.5 in",
+    "val":0.1905
    }
   },
   "backLeft":{
    "x":{
-    "exp":"-11 in",
-    "val":-0.2794
+    "exp":"-7.5 in",
+    "val":-0.1905
    },
    "y":{
-    "exp":"11 in",
-    "val":0.2794
+    "exp":"7.5 in",
+    "val":0.1905
    }
   },
   "mass":{
@@ -36,12 +36,12 @@
    "val":6.0
   },
   "gearing":{
-   "exp":"6.5",
-   "val":6.5
+   "exp":"6.23",
+   "val":6.23
   },
   "radius":{
-   "exp":"2 in",
-   "val":0.0508
+   "exp":"1.8 in",
+   "val":0.04572
   },
   "vmax":{
    "exp":"6000 RPM",

@@ -190,3 +190,6 @@ compile_commands.json
 
 # Build related files
 BuildConstants.java
+
+# Per-laptop build settings, such as mwlibLocal
+local.properties
